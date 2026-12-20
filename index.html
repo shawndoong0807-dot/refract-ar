@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>折光戰場 AR</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--plum:#2b0d20;--plum2:#46152f;--coral:#ff5a3c;--cream:#fff0dc;--mint:#8dffdc;--yel:#fff04a;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--plum);color:var(--cream);font:500 16px/1.5 "Noto Sans TC","PingFang TC",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:inherit}[hidden]{display:none!important}
+button{border:0;min-height:48px;border-radius:6px;background:var(--plum2);font-weight:700;padding:0 16px;touch-action:manipulation}
+button:disabled{opacity:.45}button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.main{background:var(--mint);color:var(--plum);font-weight:900}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#fx{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.page{position:fixed;inset:0;overflow:auto;background:var(--plum);padding:calc(24px + var(--st)) 16px calc(24px + var(--sb))}
+.in{max-width:520px;margin:auto;display:grid;gap:14px}
+h1{font-size:48px;line-height:1.05;font-weight:900;margin:0}h2{font-size:28px;line-height:1.15;font-weight:900;margin:0}p{margin:0}
+.row{display:flex;gap:8px}.row>*{flex:1}
+label{display:grid;gap:4px;font-size:14px}input{width:100%;min-height:48px;font-size:18px;background:var(--plum2);border:0;border-radius:6px;padding:0 12px;user-select:text;-webkit-user-select:text}
+.msg{color:var(--yel);font-weight:700}.msg:empty{display:none}
+ul,ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}li{background:var(--plum2);border-radius:6px;padding:6px 6px 6px 14px;display:flex;align-items:center;justify-content:space-between;min-height:52px;gap:8px}li.me{background:var(--mint);color:var(--plum)}
+li button{min-height:40px;background:var(--coral);color:var(--plum)}li button.ok{background:var(--plum);color:var(--mint)}
+#code{font-size:56px;font-weight:900;letter-spacing:.1em;line-height:1;color:var(--mint);user-select:text;-webkit-user-select:text}
+#qr{width:104px;height:104px;background:#fff;border-radius:6px;padding:6px}#qr svg{display:block;width:100%;height:100%}
+.top{display:flex;justify-content:space-between;align-items:center}
+.seg button.on{background:var(--mint);color:var(--plum)}
+#home{background:var(--coral);color:var(--plum)}#home input,#home .row button:not(.main),#home>.in>button:not(.main){background:var(--plum);color:var(--cream)}#home .msg{color:var(--plum);background:var(--yel);padding:10px 12px;border-radius:6px}
+#home .main{background:var(--mint)}
+#home svg{width:100%;height:auto;display:block}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<video id="cam" playsinline muted autoplay></video><canvas id="fx"></canvas>
+
+<section class="page" id="home"><div class="in">
+  <div><h1>折光戰場 AR</h1><p>手機後鏡頭就是準心，對著真人開火。</p></div>
+  <svg viewBox="0 0 520 230" aria-hidden="true"><circle cx="390" cy="96" r="74" fill="#fff0dc"/><path d="M0 190h520v40H0z" fill="#c92f3c"/>
+    <path d="M128 150 372 92" stroke="#8dffdc" stroke-width="9" stroke-linecap="round"/><path d="M128 150 372 92" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <g fill="#2b0d20"><circle cx="60" cy="82" r="20"/><path d="M36 108h48l10 34 26-6 4 16-42 12-8-16v70H58v-36h-6v36H32z"/><rect x="112" y="120" width="20" height="44" rx="4" transform="rotate(-12 122 142)"/></g>
+    <g fill="#2430d8"><circle cx="392" cy="62" r="18"/><path d="M370 86h44l20 40-14 8-12-18 4 98h-16l-6-48-8 48h-16l4-98-14 22-14-8z"/></g>
+    <g stroke="#fff04a" stroke-width="6" fill="none"><path d="M346 62V34h28M410 34h28v28M438 196v28h-28M374 224h-28v-28"/></g></svg>
+  <p class="msg" id="h-msg" role="status"></p><button class="main" id="b-back" hidden></button>
+  <label>暱稱<input id="nick" maxlength="8" autocomplete="off"></label>
+  <label>小隊碼（加入別人的小隊才要填）<input id="code-in" maxlength="5" autocomplete="off" autocapitalize="characters"></label>
+  <div class="row"><button class="main" id="b-join">加入小隊</button><button id="b-new">開新小隊</button></div>
+  <button id="b-prac">試射練習（不用隊友）</button><div class="row"><button class="b-guns">選槍</button><button id="b-diag">手機檢查</button></div>
+  <p>請在空曠、沒有車的地方玩，跑動時看路，不要只看螢幕。鏡頭畫面只在你的手機上辨識，不會上傳。暱稱、衣服顏色數值和戰況會經過公開的轉送伺服器，請不要用真名。</p>
+</div></section>
+
+<section class="page" id="lobby" hidden><div class="in">
+  <div class="top"><div><h2>小隊碼</h2><div id="code"></div></div><div id="qr"></div></div>
+  <p class="msg" id="l-msg" role="status"></p>
+  <button id="b-link">複製邀請連結</button>
+  <ul id="list"></ul>
+  <p id="l-tip"></p>
+  <div id="opts" class="in" style="width:100%">
+    <div class="row seg" id="o-team"><button data-v="0">個人</button><button data-v="1">分兩隊</button></div>
+    <div class="row seg" id="o-live"><button data-v="0">3 分鐘搶分</button><button data-v="3">3 條命生存</button></div></div>
+  <button class="b-guns">選槍</button>
+  <button class="main" id="b-start">開始</button><button id="b-leave">離開小隊</button>
+</div></section>
+
+<style>
+#scan{position:fixed;inset:auto 0 0;padding:20px 16px calc(24px + var(--sb));background:#2b0d20f2}
+#bar{height:14px;background:var(--plum2);border-radius:3px;overflow:hidden}#bar div{height:100%;width:0;background:var(--mint)}
+#hud{position:fixed;inset:0;pointer-events:none;font-weight:700}
+#hud button{pointer-events:auto;position:absolute;border-radius:50%;width:66px;height:66px;min-height:0;padding:0;background:#2b0d20e0;font-size:15px;line-height:1.15;touch-action:none}
+#hud #fire{width:112px;height:112px;background:var(--mint);color:var(--plum);font-size:22px;font-weight:900;right:16px;bottom:calc(64px + var(--sb))}
+#b-swap{right:138px;bottom:calc(64px + var(--sb))}#b-rel{right:138px;bottom:calc(140px + var(--sb))}#b-shield{left:14px;bottom:calc(64px + var(--sb))}#b-bomb{left:14px;bottom:calc(140px + var(--sb))}
+#hud #b-quit{width:48px;height:48px;right:12px;top:calc(10px + var(--st))}
+.chip{position:absolute;background:#2b0d20e0;border-radius:6px;padding:6px 12px}
+#tl{left:12px;top:calc(10px + var(--st));line-height:1.25}#tl b{font-size:30px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
+#feed{left:12px;top:calc(92px + var(--st));font-size:14px}#feed:empty{display:none}
+#tgt{left:50%;top:calc(50% + 46px);transform:translateX(-50%);white-space:nowrap;font-size:15px}#tgt:empty{display:none}
+#say{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:34px;font-weight:900;line-height:1.15;text-shadow:0 2px 8px #2b0d20,0 0 2px #2b0d20;padding:0 16px}
+#bot{left:12px;right:12px;bottom:calc(10px + var(--sb))}#bot p{display:flex;justify-content:space-between;font-size:15px}
+#hpb{height:12px;background:var(--plum2);border-radius:3px;overflow:hidden}#hpb div{height:100%;background:var(--mint)}
+#hurt{position:absolute;inset:0;box-shadow:inset 0 0 90px 30px #2430d8;opacity:0}
+#dead{position:absolute;inset:0;background:#2b0d20cc}
+</style>
+<section id="scan" hidden><div class="in"><h2 id="sc-t"></h2><p id="sc-p">站在 2–4 公尺外，讓對方從頭到膝蓋都在畫面裡，準心對著上衣，按住按鈕約 2 秒。</p><div id="bar"><div></div></div><button class="main" id="sc-go">按住掃描</button><button id="sc-x">取消</button></div></section>
+<div id="hud" hidden><div id="dead" hidden></div><div id="hurt"></div>
+  <div class="chip" id="tl"><b id="sc">0</b><div id="sub"></div></div><div class="chip" id="feed"></div><div id="say" role="status"></div><div class="chip" id="tgt"></div>
+  <button id="b-quit" aria-label="離開"><svg width="18" height="18" stroke="currentColor" stroke-width="3"><path d="M3 3l12 12M15 3L3 15"/></svg></button>
+  <button id="b-bomb">震爆</button><button id="b-shield">護盾</button><button id="b-rel">換彈</button><button id="b-swap">換槍</button><button id="fire">開火</button>
+  <div class="chip" id="bot"><p><span id="wn"></span><span id="am"></span></p><div id="hpb"><div></div></div></div></div>
+<style>
+#glist{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}#glist button{display:grid;align-content:start;gap:2px;text-align:start;padding:10px 12px;font-weight:500;font-size:13px;line-height:1.35;width:100%;height:100%;background:var(--plum2);color:var(--cream);min-height:104px}
+#glist li{padding:0;background:none;align-items:stretch}#glist b{font-size:17px;font-weight:900}#glist .on{background:var(--mint);color:var(--plum)}#glist i{display:block;height:5px;border-radius:2px;background:currentColor;margin-top:3px}
+#g-ok{position:sticky;bottom:0}.A{color:var(--mint)}.B{color:var(--yel)}.me .A,.me .B{color:inherit}li .side{font-weight:900;margin-left:6px}li div{display:flex;gap:6px;align-items:center;flex:none}
+</style>
+<section class="page" id="guns" hidden><div class="in" style="max-width:760px"><div><h2>選 3 把槍帶上場</h2><p id="g-cur"></p></div><ul id="glist"></ul><button class="main" id="g-ok">完成</button></div></section>
+<section class="page" id="diag" style="background:#2b0d2080" hidden><div class="in"><h2 style="text-shadow:0 1px 4px #2b0d20">手機檢查</h2><p style="font-weight:700;text-shadow:0 1px 4px #2b0d20">把鏡頭對著一個人，等幾秒看結果。</p><ul id="d-list"></ul><button class="main" id="d-ok">完成</button><button id="d-copy">複製結果</button></div></section>
+<section class="page" id="over" hidden><div class="in"><h2 id="o-t"></h2><p id="o-s"></p><ol id="board"></ol><button class="main" id="o-ok">回小隊大廳</button></div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script><script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script type="text/plain" id="worker-src">
+/* Person detection off the main thread, so aiming and drawing stay smooth while the model runs. */
+(() => {
+  let detector = null;
+  self.onmessage = async ({ data }) => {
+    try {
+      if (data.init) {
+        const files = await self.exports.FilesetResolver.forVisionTasks(data.wasm);
+        detector = await self.exports.ObjectDetector.createFromOptions(files, {
+          baseOptions: { modelAssetBuffer: new Uint8Array(data.model), delegate: 'CPU' },
+          runningMode: 'IMAGE', scoreThreshold: 0.32, maxResults: 12, categoryAllowlist: ['person'],
+        });
+        detector.detect(new ImageData(320, 320)); // warm up, and prove it works here
+        self.postMessage({ ready: true });
+        return;
+      }
+      const image = new ImageData(new Uint8ClampedArray(data.buffer), 320, 320);
+      const found = detector.detect(image).detections.map(d => [d.boundingBox.originX, d.boundingBox.originY, d.boundingBox.width, d.boundingBox.height, d.categories[0].score]);
+      self.postMessage({ found, buffer: data.buffer }, [data.buffer]);
+    } catch (e) {
+      self.postMessage({ error: String(e && e.message || e) });
+    }
+  };
+})();
+</script>
+<script type="module">
+const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),num=(v,a,b)=>Number.isFinite(v)?clamp(v,a,b):0,now=()=>performance.now();
+const store={get:k=>{try{return localStorage.getItem('rar.'+k)||''}catch{return''}},set:(k,v)=>{try{localStorage.setItem('rar.'+k,v)}catch{}}};
+const show=id=>{for(const p of['home','lobby','scan','hud','over','guns','diag'])$(p).hidden=p!==id};
+
+/* ---------- sound ---------- */
+let ac,nb;function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();nb=ac.createBuffer(1,ac.sampleRate/2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch{}}ac?.resume?.().catch(()=>{})}
+function tone(f,g,t,v=.2,type='sawtooth',dl=0){if(!ac)return;const n=ac.currentTime+dl,o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(g,n+t);a.gain.setValueAtTime(v,n);a.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(a).connect(ac.destination);o.start(n);o.stop(n+t)}
+function hiss(t,v){if(!ac)return;const n=ac.currentTime,s=ac.createBufferSource(),a=ac.createGain();s.buffer=nb;a.gain.setValueAtTime(v,n);a.gain.exponentialRampToValueAtTime(.001,n+t);s.connect(a).connect(ac.destination);s.start(n);s.stop(n+t)}
+const buzz=p=>{try{navigator.vibrate?.(p)}catch{}};
+
+/* ---------- camera and on-device person detection ----------
+   Positions are measured from the picture centre, in units of the short side.
+   A wide square crop alternates with a tight one round the crosshair: the tight crop is what reaches far targets. */
+const cam=$('cam'),small=document.createElement('canvas');small.width=small.height=320;const sg=small.getContext('2d',{willReadFrequently:true});
+let det=null,detWait=null,camOn=false,busyDet=0,tick=0,wide=[],near=[],wideT=-1e9,nearT=-1e9,zoom=1,fps=0,took=120,shotInfo=null,tracks=[],stream=null;
+async function openCam(){if(camOn&&stream?.getVideoTracks()[0]?.readyState==='live')return;if(!navigator.mediaDevices?.getUserMedia)throw Error(isSecureContext?'nocam':'https');
+  stream?.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}});cam.srcObject=stream;await cam.play();camOn=true;stream.getVideoTracks()[0].onended=()=>{camOn=false}}
+const VIS='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/',MODEL='https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite';
+/* keep the model on the phone, so it downloads once */
+let modelWait=null;const model=()=>modelWait||=(async()=>{let c=null;try{c=await caches.open('refract-ar-model-1');const h=await c.match(MODEL);if(h)return await h.arrayBuffer()}catch{}const r=await fetch(MODEL);if(!r.ok)throw Error('model '+r.status);try{await c?.put(MODEL,r.clone())}catch{}return r.arrayBuffer()})().catch(e=>{modelWait=null;throw e});
+async function startWorker(){const[m,lib]=await Promise.all([model(),fetch(VIS+'vision_bundle.cjs').then(r=>{if(!r.ok)throw Error('lib '+r.status);return r.text()})]);
+  const src=URL.createObjectURL(new Blob(['self.exports={};\n',lib,'\n',$('worker-src').textContent],{type:'text/javascript'}));
+  return new Promise((ok,no)=>{const w=new Worker(src),t=setTimeout(()=>{w.terminate();no(Error('slow'))},60000);
+  w.onerror=e=>{clearTimeout(t);w.terminate();no(Error(e.message||'worker'))};
+  w.onmessage=({data})=>{if(data.ready){clearTimeout(t);ok({kind:'背景執行',run:b=>w.postMessage({buffer:b},[b])});return}if(data.error){if(!det){clearTimeout(t);w.terminate();no(Error(data.error))}else{busyDet=0;console.warn(data.error)}return}done(data.found,new Uint8ClampedArray(data.buffer))};
+  w.postMessage({init:true,wasm:VIS+'wasm',model:m})})}
+async function startMain(){const{FilesetResolver,ObjectDetector}=await import(VIS+'vision_bundle.mjs');const d=await ObjectDetector.createFromOptions(await FilesetResolver.forVisionTasks(VIS+'wasm'),{baseOptions:{modelAssetBuffer:new Uint8Array(await model()),delegate:'CPU'},runningMode:'IMAGE',scoreThreshold:.32,maxResults:12,categoryAllowlist:['person']});
+  return{kind:'前景執行',run:b=>{const px=new Uint8ClampedArray(b);done(d.detect(new ImageData(px,320,320)).detections.map(x=>[x.boundingBox.originX,x.boundingBox.originY,x.boundingBox.width,x.boundingBox.height,x.categories[0].score]),px)}}}
+function openDet(){return detWait||=(startWorker().catch(e=>{console.info('worker unavailable, using main thread:',e.message);return startMain()}).then(d=>det=d).catch(e=>{detWait=null;throw e}))}
+function detectOnce(){const vw=cam.videoWidth,vh=cam.videoHeight;if(!vw)return;const S=Math.min(vw,vh),tight=zoom>1.5||tick++%3!==0,k=tight?(zoom>1.5?.34:.5):1,side=S*k;
+  sg.drawImage(cam,(vw-side)/2,(vh-side)/2,side,side,0,0,320,320);const t=now();busyDet=t;shotInfo={t,k,tight};det.run(sg.getImageData(0,0,320,320).data.buffer)}
+const overlap=(a,b)=>{const w=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0),h=Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0);if(w<=0||h<=0)return 0;const i=w*h;return i/((a.x1-a.x0)*(a.y1-a.y0)+(b.x1-b.x0)*(b.y1-b.y0)-i)};
+function done(found,px){const{t,k,tight}=shotInfo;busyDet=0;const ms=now()-t;took=took*.85+ms*.15;fps=1000/Math.max(1,took+12);
+  const r=found.map(([x,y,w,h,s])=>{const x0=clamp(x,0,320),y0=clamp(y,0,320),x1=clamp(x+w,0,320),y1=clamp(y+h,0,320);return{x0:(x0/320-.5)*k,y0:(y0/320-.5)*k,x1:(x1/320-.5)*k,y1:(y1/320-.5)*k,cut:y0<3,cutB:y1>317,s,g:sign(px,x0,y0,x1,y1)}}).filter(d=>d.x1-d.x0>.01);
+  /* follow each person between frames and average their colours, so one odd frame does not change who they are */
+  tracks=tracks.filter(q=>t-q.t<900);const used=new Set();for(const d of r){let b=null,bs=.25;for(const q of tracks){const o=used.has(q)?0:overlap(d,q);if(o>bs){bs=o;b=q}}
+    if(b){used.add(b);const L=legs(d.g),O=legs(b.g);d.g=b.g.map((v,i)=>i<15||L&&O?v*.65+d.g[i]*.35:L?d.g[i]:v);Object.assign(b,{x0:d.x0,y0:d.y0,x1:d.x1,y1:d.y1,g:d.g,t})}else{const q={x0:d.x0,y0:d.y0,x1:d.x1,y1:d.y1,g:d.g,t};tracks.push(q);used.add(q)}}
+  if(tight){near=r;nearT=t}else{wide=r;wideT=t}judge()}
+function loopDet(){if(busyDet&&now()-busyDet>5000)busyDet=0;if(!busyDet&&det&&camOn&&active()&&!document.hidden){try{detectOnce()}catch(e){busyDet=0;console.warn(e)}}setTimeout(loopDet,active()?10:200)}
+/* a slow phone gets a longer window; a fixed one would drop every result it produces */
+const fresh=()=>260+took*2.2;
+/* clothing colours: 12 hue bins and 3 greys, once for the torso and once for the legs.
+   A box cut off at the bottom gets its height from its width, and its legs stay empty (unknown). */
+function sign(p,x0,y0,x1,y1){const w=x1-x0,h=y1>317?Math.max(y1-y0,w*2.4):y1-y0,X0=x0+w*.28,X1=x1-w*.28;
+  const part=(f0,f1)=>{const a=Array(15).fill(0),Y0=y0+h*f0,Y1=Math.min(319,y0+h*f1);let n=0;if(Y1-Y0<h*(f1-f0)*.6)return a;const sx=Math.max(1,(X1-X0)/18),sy=Math.max(1,(Y1-Y0)/18);
+    for(let y=Y0;y<Y1;y+=sy)for(let x=X0;x<X1;x+=sx){const i=((y|0)*320+(x|0))*4,r=p[i],g=p[i+1],b=p[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,s=mx?d/mx:0;n++;
+      if(s<.24||mx<45){a[12+(mx<75?0:mx<165?1:2)]++;continue}let q=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;q*=2;const f=Math.floor(q),u=q-f;a[f%12]+=1-u;a[(f+1)%12]+=u}
+    return a.map(v=>+(v/(n||1)).toFixed(2))};return[...part(.2,.5),...part(.58,.82)]}
+const legs=g=>{let s=0;for(let i=15;i<30;i++)s+=g[i];return s>.5};
+const alike=(a,b)=>{let s=0,l=0;for(let i=0;i<15;i++){s+=Math.min(a[i],b[i]);l+=Math.min(a[i+15],b[i+15])}return legs(a)&&legs(b)?s*.65+l*.35:s};
+const cleanSig=g=>Array.isArray(g)&&g.length===30?g.map(v=>num(v,0,1)):null;
+
+/* ---------- relay: small state messages through public MQTT brokers; both are used at once and repeats are dropped ---------- */
+const relay=new URLSearchParams(location.search).get('relay');
+const RELAYS=relay&&/^wss?:\/\//.test(relay)?[relay]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>AB[b%32]).join('');
+let ID=rid(8);const MAX=16;let links=[],room='',host=false,peers=new Map(),mySig=null,seq=0,sendAt=0,lastMatch='';
+const topic=()=>'refract-ar/v2/'+room, online=()=>links.some(l=>l.connected);
+function connect(code){leave();room=code;links=RELAYS.map(u=>{const c=mqtt.connect(u,{clientId:'rar'+ID+rid(4),reconnectPeriod:1500,connectTimeout:8000,keepalive:20,clean:true});c.on('connect',()=>{c.subscribe(topic());push()});c.on('message',(t,b)=>{if(t===topic()&&b.length<4096)hear(b)});c.on('error',()=>{});return c})}
+function leave(){links.forEach(l=>{try{l.end(true)}catch{}});links=[];peers.clear();room='';host=false}
+const raw=o=>{const s=JSON.stringify(o);links.forEach(l=>{if(l.connected)l.publish(topic(),s,{qos:0})})};
+function hear(b){let o;try{o=JSON.parse(new TextDecoder().decode(b))}catch{return}if(!o||typeof o.i!=='string'||!/^[A-Z2-9]{8}$/.test(o.i)||o.i===ID||!Number.isFinite(o.t))return;
+  if(o.y==='sig'){if(o.to===ID){const g=cleanSig(o.g);if(g){mySig=g;push();drawLobby()}}return}
+  if(o.y==='bye'){peers.delete(o.i);drawLobby();return}
+  let p=peers.get(o.i);if(p&&o.t<=p.t)return;if(!p){if(peers.size>=MAX-1)return;p={id:o.i,seen:0,kk:0,mid:''};peers.set(o.i,p);if(G)feed(String(o.n).slice(0,8)+' 加入');sendAt=0}
+  const was=p.a;p.t=o.t;p.at=now();p.n=String(o.n||'隊員').slice(0,8);p.h=o.h===1;p.hp=num(o.p,0,100);p.a=o.a===1;p.sh=o.s===1;p.x=num(o.x,0,999);p.r=typeof o.r==='string'?o.r:'';if(!(G&&!G.prac&&p.mid===G.id&&p.r!==G.id))p.k=o.k&&typeof o.k==='object'?o.k:{};/* keep final totals from someone who finished first */p.g=cleanSig(o.g);p.w=o.w===0||o.w===1?o.w:null;if(p.h&&!host&&o.o&&typeof o.o==='object'){opt.team=o.o.team===1?1:0;opt.lives=num(o.o.lives,0,9)}p.m=o.m&&typeof o.m==='object'&&typeof o.m.id==='string'?o.m:null;
+  if(p.m){const m=p.m;p.m={id:m.id.slice(0,8),left:num(m.left,0,700),dur:num(m.dur,1,700),lives:num(m.lives,0,9),team:m.team===1?1:0,tm:m.tm&&typeof m.tm==='object'?m.tm:{}}}
+  if(p.m&&p.m.id!==lastMatch&&p.m.left>0&&(!G||G.prac)&&room&&(!$('lobby').hidden||!$('guns').hidden||!$('scan').hidden))begin(p.m);
+  if(G&&!G.prac&&p.m&&p.m.id===G.id&&p.m.left<=0&&p.mid===G.id)G.left=0;
+  if(G&&!G.prac&&p.r===G.id){if(p.mid!==G.id){p.mid=G.id;const late=G.dur-G.left>2;/* someone back after a gap: start from their totals, not from zero */p.seen=late?num(o.d?.[ID],0,1e6):0;p.kk=late?num(o.k?.[ID],0,999):0;p.js=late?num(o.j?.[ID],0,999):0}
+    if(p.m&&p.id===leader()){G.left=p.m.left;G.tm=p.m.tm}
+    const d=num(o.d?.[ID],0,1e6);if(d>p.seen){const v=Math.min(d-p.seen,160);p.seen=d;if(side(p.id)!==side(ID))hurtMe(v,p)}
+    const j=num(o.j?.[ID],0,999);if(j>p.js){p.js=j;if(side(p.id)!==side(ID)&&me.alive&&me.shield<=0&&me.jamCd<=0){me.jam=1.5;me.jamCd=5;firing=false;tone(1800,120,.5,.2,'square')}}
+    const k=num(p.k[ID],0,999);if(k>p.kk){p.kk=k;tone(700,1600,.25,.25,'triangle');buzz([40,40,80]);say('擊倒 '+p.n)}else if(was&&!p.a)feed(p.n+' 倒下')}
+  if(!$('lobby').hidden)drawLobby()}
+let dirty=false,wish=null;
+function push(){if(!room)return;sendAt=now();dirty=false;raw({i:ID,t:seq=Math.max(seq+1,Date.now()),n:store.get('nick')||'隊員',h:host?1:0,p:Math.round(me.hp),a:me.alive?1:0,s:me.shield>0?1:0,x:me.deaths,d:G&&!G.prac?G.d:0,k:G&&!G.prac?G.k:0,j:G&&!G.prac?G.j:0,w:wish,o:host?opt:0,r:G&&!G.prac?G.id:'',g:mySig,
+  m:G&&!G.prac&&leader()===ID?{id:G.id,left:+G.left.toFixed(1),dur:G.dur,lives:G.lives,team:G.team,tm:G.tm}:ending&&now()<ending.till?ending.m:null})}
+let ending=null;
+const inMatch=()=>[...peers.values()].filter(p=>G&&p.r===G.id&&now()-p.at<9000);
+function leader(){if(!G)return'';const a=inMatch();const c=a.find(p=>p.h);return host?ID:c?c.id:[ID,...a.map(p=>p.id)].sort()[0]}
+const side=id=>G&&G.team?(G.tm[id]===1?'B':'A'):id;
+
+/* ---------- lobby ---------- */
+let opt={team:0,lives:0},waitT=0;
+const wishOf=()=>{const a=[{id:ID,w:wish},...peers.values()].sort((x,y)=>x.id<y.id?-1:1),t={},c=[0,0];for(const p of a)if(p.w===0||p.w===1){t[p.id]=p.w;c[p.w]++}for(const p of a)if(!(p.id in t)){const k=c[0]<=c[1]?0:1;t[p.id]=k;c[k]++}return t};
+let drawn='';
+function drawLobby(){if($('lobby').hidden||!room)return;const L=[...peers.values()].sort((a,b)=>a.id<b.id?-1:1),n=L.length+1,tm=wishOf(),on=online();
+  const key=JSON.stringify([room,on,host,opt,mySig,tm,L.map(p=>[p.id,p.n,p.h,p.g])]);if(key===drawn)return;drawn=key;/* unchanged rows stay put, so a tap is never lost */
+  $('code').textContent=room;$('l-msg').textContent=on?'':'連線中…如果一直連不上，換一個網路試試。';
+  const name=(l,id)=>{if(opt.team){const e=document.createElement('b');e.className='side '+(tm[id]?'B':'A');e.textContent=tm[id]?'黃隊':'綠隊';l.firstChild.append(e)}return l};
+  const mine=document.createElement('div'),st=document.createElement('span');st.textContent=mySig?'已掃描':'還沒被掃描';mine.append(st);if(opt.team){const b=document.createElement('button');b.textContent='換隊';b.onclick=()=>{wish=tm[ID]?0:1;push();drawLobby()};mine.append(b)}
+  $('list').replaceChildren(name(row('你（'+(store.get('nick')||'隊員')+'）',mine),ID),...L.map(p=>{const b=document.createElement('button');b.textContent=p.g?'重新掃描':'掃描';b.className=p.g?'ok':'';b.onclick=()=>openScan(p);return name(row(p.n+(p.h?' · 隊長':''),b),p.id)}));
+  const un=[!mySig,...L.map(p=>!p.g)].filter(Boolean).length,all=[{n:'你',g:mySig,id:ID},...L].filter(p=>p.g),twins=[];
+  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)if((!opt.team||tm[all[i].id]!==tm[all[j].id])&&alike(all[i].g,all[j].g)>.8)twins.push(all[i].n+'和'+all[j].n);
+  const c=Object.values(tm).filter(Boolean).length,lop=opt.team&&n>1&&(c===0||c===n);
+  $('l-tip').textContent=n<2?'請隊友掃 QR Code 或輸入小隊碼，最多 '+MAX+' 人。':lop?'兩隊都要有人才能開始。':twins.length&&n>2?'衣服太像，容易認錯：'+twins.slice(0,3).join('、')+'。換件外套再重新掃描。':n===2?'兩人對戰可以直接開始。旁邊有路人時，先互相掃描比較準。':un?'共 '+n+' 人，還有 '+un+' 人沒掃描。每個人都可以幫忙掃別人。':'共 '+n+' 人，全員掃描完成。'+(n>8&&!opt.team?'人多時建議分兩隊。':'');
+  $('opts').hidden=!host;$('b-start').disabled=!host||n<2||!on||lop||n>2&&un>0;$('b-start').textContent=host?'開始（8 秒後開打）':'等隊長開始';
+  for(const[id,k]of[['o-team','team'],['o-live','lives']])for(const b of $(id).children)b.classList.toggle('on',+b.dataset.v===opt[k])}
+function row(a,b){const l=document.createElement('li'),s=document.createElement('span');s.textContent=a;l.append(s);if(typeof b==='string'){const e=document.createElement('span');e.style.paddingRight='8px';e.textContent=b;l.append(e)}else l.append(b);return l}
+for(const[id,k]of[['o-team','team'],['o-live','lives']])$(id).onclick=e=>{if(e.target.dataset.v){opt[k]=+e.target.dataset.v;push();drawLobby()}};
+const link=()=>{const u=new URL(location.href);u.hash=room;u.searchParams.set('openExternalBrowser','1');return u.href};
+$('b-link').onclick=async()=>{const b=$('b-link');try{await navigator.clipboard.writeText(link());b.textContent='已複製'}catch{b.textContent=link()}setTimeout(()=>b.textContent='複製邀請連結',2500)};
+$('b-leave').onclick=()=>{raw({i:ID,t:Date.now(),y:'bye'});setTimeout(leave,150);location.hash='';show('home')};
+$('b-start').onclick=()=>{const tm=wishOf();const dur=opt.lives?600:180;begin({id:rid(6),left:dur+8,dur,lives:opt.lives,team:opt.team,tm});push()};
+
+/* ---------- scanning a player ---------- */
+let sc=null;function openScan(p){sc={p,hold:false,n:0,ln:0,a:Array(30).fill(0)};$('sc-t').textContent='掃描 '+p.n;$('bar').firstChild.style.width='0';$('sc-go').textContent='按住掃描';show('scan')}
+$('sc-go').onpointerdown=()=>{if(sc)sc.hold=true};addEventListener('pointerup',()=>{if(sc)sc.hold=false});
+$('sc-x').onclick=()=>{sc=null;show('lobby');drawLobby()};
+function scanTick(){if(!sc?.hold)return;const b=under(0);if(!b){$('sc-go').textContent='準心上沒有看到人';return}$('sc-go').textContent='掃描中…';b.g.forEach((v,i)=>sc.a[i]+=v);sc.n++;if(legs(b.g))sc.ln++;$('bar').firstChild.style.width=Math.min(100,sc.n/12*100)+'%';
+  if(sc.n>=12){const g=sc.a.map((v,i)=>+(v/(i<15?sc.n:sc.ln||1)).toFixed(2));sc.p.g=g;raw({i:ID,t:Date.now(),y:'sig',to:sc.p.id,g});sc=null;tone(800,1600,.2,.2,'triangle');show('lobby');drawLobby()}}
+
+/* ---------- match ---------- */
+const zap=(a,b,t,v=.16,ty='sawtooth',h=0)=>()=>{tone(a,b,t,v,ty);if(h)hiss(t*.8,h)};
+/* d damage, r seconds between shots, rel reload, z zoom, semi one shot per press, near/far metres where damage starts and stops falling */
+const W=[
+ {n:'脈衝步槍',t:'全自動，什麼距離都能用',d:9,r:.14,mag:24,rel:1.6,z:1,snd:zap(1500,320,.09)},
+ {n:'散光槍',t:'近距離重擊，準心寬鬆',d:46,r:.85,mag:6,rel:2,z:1,wide:.16,near:3,far:12,snd:zap(700,90,.22,.25,'sawtooth',.25)},
+ {n:'稜鏡狙擊',t:'放大瞄準，打頭更痛',d:70,r:1.2,mag:4,rel:2.4,z:2.6,snd:zap(2600,130,.4,.25,'sawtooth',.15)},
+ {n:'微光衝鋒槍',t:'射速最快，遠了就沒力',d:6.5,r:.085,mag:36,rel:1.5,z:1,near:6,far:16,snd:zap(1900,600,.06,.13)},
+ {n:'重型光束',t:'60 發大彈匣，換彈很慢',d:10,r:.16,mag:60,rel:4.2,z:1,snd:zap(900,180,.12,.2)},
+ {n:'速射手槍',t:'按一下打一發，換彈最快',d:20,r:.26,mag:12,rel:1,z:1,semi:1,snd:zap(1700,250,.1,.2,'square')},
+ {n:'三連發步槍',t:'按一下連打三發',d:14,r:.62,mag:24,rel:1.8,z:1.4,semi:1,burst:3,snd:zap(1400,400,.08)},
+ {n:'精準射手',t:'中距離放大，單發有力',d:31,r:.42,mag:10,rel:1.9,z:1.8,semi:1,snd:zap(2100,200,.2,.2)},
+ {n:'蓄能砲',t:'按住 0.9 秒集氣才發射',d:88,r:.5,mag:3,rel:2.2,z:1,charge:.9,snd:zap(300,50,.5,.3,'square',.3)},
+ {n:'閃電鏈',t:'同時電到畫面裡其他敵人',d:18,r:.4,mag:10,rel:2,z:1,chain:.6,snd:zap(3000,300,.18,.16,'square',.1)},
+ {n:'吸能槍',t:'傷害的 35% 變成自己的生命',d:8,r:.16,mag:20,rel:1.8,z:1,leech:.35,snd:zap(500,1200,.1,.16,'triangle')},
+ {n:'干擾槍',t:'命中讓對方 1.5 秒不能開火',d:14,r:1,mag:5,rel:2,z:1,jam:1,snd:zap(1200,2400,.25,.18,'square')}];
+let kit=[0,1,2],slot=0;try{const k=JSON.parse(store.get('kit'));if(Array.isArray(k)&&k.length===3&&new Set(k).size===3&&k.every(i=>W[i]))kit=k}catch{}
+let gunsBack='home';
+function drawGuns(){$('g-cur').textContent='目前：'+kit.map(i=>W[i].n).join('、');$('glist').replaceChildren(...W.map((w,i)=>{const l=document.createElement('li'),b=document.createElement('button'),h=document.createElement('b'),t=document.createElement('span'),v=document.createElement('i'),c=document.createElement('span');
+  h.textContent=w.n;t.textContent=w.t;c.textContent='單發傷害 '+w.d+(w.burst?' ×3':'')+'，彈匣 '+w.mag;v.style.width=Math.min(100,w.d*(w.burst||1)/88*92+8)+'%';b.append(h,t,c,v);b.className=kit.includes(i)?'on':'';b.setAttribute('aria-pressed',kit.includes(i));b.onclick=()=>{if(!kit.includes(i)){kit=[...kit.slice(1),i];store.set('kit',JSON.stringify(kit));audio();w.snd();drawGuns()}};l.append(b);return l}))}
+for(const b of document.querySelectorAll('.b-guns'))b.onclick=()=>{gunsBack=$('home').hidden?'lobby':'home';drawGuns();show('guns')};
+$('g-ok').onclick=()=>{show(gunsBack);drawLobby()};
+const me={hp:100,alive:true,deaths:0,shield:0,shCd:0,boCd:0,inv:0,re:0,regen:0,wi:0,ammo:[],cool:0,rel:0,jam:0,jamCd:0,ch:0};
+let G=null,firing=false,press=false,burstN=0,burstT=0,aimed=null,score=0,hitT=0,hurtT=0,beamT=0,boomT=0;
+const active=()=>!!G||!!sc||!!dg;
+function under(pad){const t=now(),f=fresh(),list=nearT>=wideT&&t-nearT<f?near:t-wideT<f?wide:[];const L=[...list].sort((a,b)=>(a.x1-a.x0)*(a.y1-a.y0)-(b.x1-b.x0)*(b.y1-b.y0));return L.find(b=>{const w=b.x1-b.x0,i=w*(.1-pad)-(w<.07?.008:0);return b.x0+i<0&&b.x1-i>0&&b.y0<0&&b.y1>0})||null}
+function who(b){const L=inMatch();if(!L.length)return null;if(L.length===1)return!L[0].g||alike(L[0].g,b.g)>.3?L[0]:null;
+  let best=null,bs=0;for(const p of L)if(p.g){const s=alike(p.g,b.g);if(s>bs){bs=s;best=p}}if(bs>.38)return best;const u=L.filter(p=>!p.g);return u.length===1?u[0]:null}
+const dist=c=>{const b=c.cut||c.cutB?wide.find(w=>now()-wideT<600+fresh()&&w.x0<0&&w.x1>0&&w.y0<0&&w.y1>0&&!w.cut&&!w.cutB):c;return b?clamp(1.65*1.34/(b.y1-b.y0),1,60):null};
+function judge(){scanTick();if(!G)return;const b=under(W[me.wi].wide||0);if(!b){aimed=null;return}const p=G.prac?{n:'目標',a:true,prac:1}:who(b);aimed=p?{p,b,ally:!G.prac&&side(p.id)===side(ID),m:dist(b),head:!b.cut&&b.y0+(b.y1-b.y0)*.17>0}:null}
+function begin(m){G={...m,tm:{...m.tm},d:{},k:{},j:{},go:false};sc=null;slot=0;press=false;burstN=0;me.deaths=0;score=0;ending=null;revive();me.inv=0;me.wi=kit[0];me.shCd=me.boCd=me.jam=me.jamCd=0;zoom=W[me.wi].z;$('feed').textContent='';if(!G.prac)say(G.team?'你在 '+(side(ID)==='B'?'黃':'綠')+'隊，隊友：'+(inMatch().concat([...peers.values()]).filter((p,i,a)=>a.indexOf(p)===i&&side(p.id)===side(ID)).map(p=>p.n).slice(0,7).join('、')||'無'):'散開');wake();show('hud')}
+function revive(){me.hp=100;me.alive=true;me.inv=2.5;me.shield=me.rel=me.cool=me.jam=me.ch=0;burstN=0;zoom=W[me.wi].z;me.ammo=W.map(w=>w.mag)}
+function hurtMe(v,p){if(!G||!me.alive||me.inv>0||G.left>G.dur)return;if(me.shield>0){tone(2400,1900,.08,.15,'triangle');return}me.hp-=v;me.regen=6;hurtT=1;tone(200,70,.2,.3,'square');buzz(60);
+  if(me.hp<=0){me.hp=0;me.alive=false;me.deaths++;me.re=6;G.k[p.id]=(G.k[p.id]||0)+1;tone(400,50,.8,.3);buzz([120,60,200]);feed('被 '+p.n+' 擊倒');firing=false;zoom=1;burstN=0}push()}
+function hit(p,v){hitT=1;tone(1200,1400,.06,.16,'triangle',.03);if(G.prac){score++;return}G.d[p.id]=Math.round((G.d[p.id]||0)+v);dirty=true}
+const can=()=>G&&me.alive&&!(G.left>G.dur);
+const foe=p=>G.prac||p.a&&!p.sh&&side(p.id)!==side(ID);
+function fire(){const w=W[me.wi];if(!can()||me.cool>0||me.rel>0||me.shield>0||me.jam>0)return;if(me.ammo[me.wi]<=0){reload();return}if(w.semi&&!press)return;press=false;
+  me.cool=w.r;me.ch=0;if(w.burst){burstN=Math.min(w.burst,me.ammo[me.wi]);burstT=0}else bang(w)}
+function bang(w){me.ammo[me.wi]--;me.inv=0;beamT=1;w.snd();buzz(12);if(!aimed||aimed.ally||!foe(aimed.p))return;
+  const far=w.far&&aimed.m?clamp(1-(aimed.m-w.near)/(w.far-w.near)*.75,.25,1):1,v=w.d*far*(aimed.head&&!w.wide?1.5:1);hit(aimed.p,v);
+  if(w.leech)me.hp=Math.min(100,me.hp+v*w.leech);if(w.jam&&!G.prac)G.j[aimed.p.id]=(G.j[aimed.p.id]||0)+1;
+  if(w.chain){arcs=[];arcT=1;const s=new Set([aimed.p.id]);for(const b of now()-wideT<400+fresh()?wide:near){if(b.x0<0&&b.x1>0&&b.y0<0&&b.y1>0)continue;const p=G.prac?{prac:1}:who(b);if(p&&foe(p)&&(G.prac||!s.has(p.id))){s.add(p.id);hit(p,w.d*w.chain);arcs.push([(b.x0+b.x1)/2,(b.y0+b.y1)/2])}}}}
+let arcs=[],arcT=0;
+function reload(){if(!G||me.rel>0||me.ammo[me.wi]>=W[me.wi].mag)return;me.rel=W[me.wi].rel;tone(300,500,.1,.12,'square');tone(500,800,.1,.12,'square',W[me.wi].rel-.12)}
+function swap(){if(!G)return;slot=(slot+1)%3;me.wi=kit[slot];me.rel=me.ch=0;burstN=0;me.cool=.3;zoom=W[me.wi].z;tone(500,800,.06,.1,'square')}
+function bomb(){if(!can()||me.boCd>0)return;me.boCd=20;boomT=1;hiss(.5,.5);tone(130,35,.5,.4,'sine');buzz(80);const s=new Set();for(const b of now()-wideT<400+fresh()?wide:near){const p=G.prac?{prac:1}:who(b);if(p&&foe(p)&&(G.prac||!s.has(p.id))){s.add(p.id);hit(p,40)}}}
+function shield(){if(!can()||me.shCd>0)return;me.shield=3;me.shCd=20;firing=false;tone(400,1200,.3,.2,'triangle');push()}
+function finish(){if(!G)return;const g=G;if(!g.prac){lastMatch=g.id;if(leader()===ID)ending={till:now()+4000,m:{id:g.id,left:0,dur:g.dur,lives:g.lives,team:g.team,tm:g.tm}};
+    const ids=[{n:'你',id:ID,x:me.deaths},...[...peers.values()].filter(p=>p.mid===g.id).map(p=>({n:p.n,id:p.id,x:p.x}))];for(const r of ids)r.k=(r.id===ID?0:g.k[r.id]||0)+[...peers.values()].reduce((a,p)=>a+(p.id!==r.id&&p.mid===g.id?num(p.k[r.id],0,999):0),0);
+    ids.sort((a,b)=>g.lives?a.x-b.x||b.k-a.k:b.k-a.k||a.x-b.x);const sd=r=>g.team?(g.tm[r.id]===1?'B':'A'):r.id;
+    if(g.team){const al=s=>ids.filter(r=>sd(r)===s),v=s=>g.lives?al(s).filter(r=>r.x<g.lives).length:al(s).reduce((a,r)=>a+r.k,0),m=sd({id:ID}),o=m==='A'?'B':'A';$('o-t').textContent=v(m)>v(o)?'你的隊伍獲勝':v(m)<v(o)?'對方隊伍獲勝':'平手';$('o-s').textContent=(g.lives?'剩餘人數 ':'擊倒 ')+v(m)+' 比 '+v(o)}
+    else{const tie=ids[1]&&ids[0].k===ids[1].k&&ids[0].x===ids[1].x;$('o-t').textContent=tie?'平手':ids[0].id===ID?'你贏了':ids[0].n+' 獲勝';const mine=ids.find(r=>r.id===ID);$('o-s').textContent='你是第 '+(ids.findIndex(r=>r.k===mine.k&&r.x===mine.x)+1)+' 名'}
+    $('board').replaceChildren(...ids.map(r=>{const l=row(r.n,r.k+' 擊倒 / '+r.x+' 倒下');if(r.id===ID)l.className='me';return l}))}
+  G=null;firing=false;aimed=null;zoom=1;me.alive=true;if(g.prac)show(room?'lobby':'home');else{push();show('over');tone(660,220,.7,.2,'triangle')}}
+$('o-ok').onclick=()=>{show('lobby');drawLobby()};
+function step(dt){if(room&&(now()-sendAt>(G?700:1500)||dirty&&now()-sendAt>80+peers.size*11))push();for(const p of[...peers.values()])if(now()-p.at>25000){peers.delete(p.id);drawLobby()}
+  if(!G)return;for(const k of['cool','shCd','boCd','inv','jam','jamCd'])me[k]-=dt;if(me.shield>0&&(me.shield-=dt)<=0)push();if(me.rel>0&&(me.rel-=dt)<=0)me.ammo[me.wi]=W[me.wi].mag;
+  if(!G.prac){G.left-=dt;if(!G.go){const c=Math.ceil(G.left-G.dur);if(c<=0){G.go=true;say('開打');tone(500,1000,.5,.3,'square')}else if(c<6&&c!==G.c){G.c=c;say(String(c));tone(600,600,.1,.2,'square')}}
+    if(G.go&&leader()===ID){if(G.lives&&G.dur-G.left>4){const s=new Set();if(me.deaths<G.lives)s.add(side(ID));for(const p of inMatch())if(p.x<G.lives)s.add(side(p.id));if(s.size<2)G.left=0}}
+    if(G.team&&leader()===ID)for(const p of inMatch())if(!(p.id in G.tm)){const c=[0,0];Object.values(G.tm).forEach(t=>c[t]++);G.tm[p.id]=c[0]<=c[1]?0:1}
+    if(G.left<=0){finish();return}}
+  if(me.alive){if((me.regen-=dt)<0&&me.hp<100)me.hp=Math.min(100,me.hp+9*dt);const w=W[me.wi];if(burstN>0){if((burstT-=dt)<=0){burstN--;burstT=.07;if(me.rel<=0&&me.ammo[me.wi]>0&&me.jam<=0)bang(w)}}else if(w.charge){const ok=firing&&can()&&me.cool<=0&&me.rel<=0&&me.shield<=0&&me.jam<=0&&me.ammo[me.wi]>0;if(!ok)me.ch=0;else{if(!me.ch)tone(150,900,w.charge,.12,'triangle');if((me.ch+=dt)>=w.charge)fire()}}else if(firing||press)fire();if(!(w.semi&&me.cool>0&&me.cool<.2))press=false;if(me.ammo[me.wi]<=0&&me.cool<=0)reload()}
+  else if(G.lives&&me.deaths>=G.lives)say('你出局了，請退到場邊',1);else if((me.re-=dt)<=0){revive();say('回到戰場');push()}else say('退開一點，'+Math.ceil(me.re)+' 秒後復活',1)}
+
+/* ---------- come back after a reload: phones drop a busy tab without asking ---------- */
+const SK='rar.session';let old=null;
+function keep(){try{if(!room){if(!old)sessionStorage.removeItem(SK);return}sessionStorage.setItem(SK,JSON.stringify({at:Date.now(),ID,room,host,mySig,wish,opt,lastMatch,G:G&&!G.prac?G:null,deaths:me.deaths,hp:me.hp}))}catch{}}
+setInterval(keep,1000);addEventListener('pagehide',keep);
+try{old=JSON.parse(sessionStorage.getItem(SK));if(!old||Date.now()-old.at>180000||!/^[A-Z2-9]{5}$/.test(old.room)||!/^[A-Z2-9]{8}$/.test(old.ID))old=null}catch{}
+async function comeBack(){const o=old;if(!o||!await prepare())return;ID=o.ID;mySig=cleanSig(o.mySig);wish=o.wish;opt=o.opt||opt;lastMatch=o.lastMatch||'';const gap=(Date.now()-o.at)/1000;enterRoom(o.room,o.host);
+  if(o.G&&o.G.left-gap>3){const g=o.G;begin({...g,left:g.left-gap});Object.assign(G,{d:g.d,k:g.k,j:g.j});me.deaths=o.deaths;me.hp=Math.max(1,o.hp);me.inv=3;if(o.hp<=0){me.alive=false;me.re=3}say('回到對戰')}old=null;$('b-back').hidden=true}
+
+/* ---------- phone check ---------- */
+let dg=null;
+async function openDiag(){if(!await prepare())return;show('diag');const res={};const links2=RELAYS.map((u,i)=>{const c=mqtt.connect(u,{clientId:'rar'+rid(10),reconnectPeriod:0,connectTimeout:8000}),tp='refract-ar/v2/ping/'+ID,L=[];res[i]='連線中…';let n=0;
+    c.on('connect',()=>c.subscribe(tp,()=>c.publish(tp,String(now()))));c.on('message',(t,b)=>{L.push(now()-Number(b));if(++n<6)setTimeout(()=>c.publish(tp,String(now())),250);res[i]='正常，來回約 '+Math.round([...L].sort((a,b)=>a-b)[L.length>>1])+' 毫秒'});
+    c.on('close',()=>{if(!L.length)res[i]='連不上'});c.on('error',()=>{});return c});
+  dg={links:links2,res,t:now()};drawDiag()}
+function drawDiag(){if(!dg)return;const n=(nearT>wideT?near:wide).length,v=Math.round(fps),rows=[['鏡頭',camOn?cam.videoWidth+'×'+cam.videoHeight:'沒有畫面'],['辨識速度',now()-dg.t<2500?'測量中…':'每秒 '+v+' 次，'+(v>=10?'很順':v>=5?'可以玩':'偏慢')],['辨識方式',det?.kind||'—'],['畫面裡的人',n+' 人'],...RELAYS.map((u,i)=>['伺服器 '+(i+1),dg.res[i]]),['朝地面換彈',tiltSeen?'可用':'沒有感測資料，請用換彈按鈕']];
+  dg.rows=rows;$('d-list').replaceChildren(...rows.map(([a,b])=>row(a,b)));setTimeout(drawDiag,500)}
+function closeDiag(){dg?.links.forEach(l=>l.end(true));dg=null;show('home')}
+$('b-diag').onclick=openDiag;$('d-ok').onclick=closeDiag;
+$('d-copy').onclick=async()=>{const t=[...dg.rows.map(r=>r.join('：')),navigator.userAgent].join('\n');try{await navigator.clipboard.writeText(t);$('d-copy').textContent='已複製'}catch{$('d-copy').textContent='無法複製，請截圖'}setTimeout(()=>$('d-copy').textContent='複製結果',2500)};
+
+/* ---------- drawing ---------- */
+const cv=$('fx'),g=cv.getContext('2d');let cw=0,ch=0,sayT=0,feedT=0;
+function say(t,q){$('say').textContent=t;sayT=q?.3:1.6}
+function feed(t){$('feed').textContent=t;feedT=3.5}
+const txt=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v};
+function draw(dt){const r=Math.min(devicePixelRatio||1,1.5);if(cw!==innerWidth||ch!==innerHeight){cw=innerWidth;ch=innerHeight;cv.width=cw*r;cv.height=ch*r}g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,cw,ch);cam.style.transform=zoom>1?'scale('+zoom+')':'';if(!active())return;
+  const vw=cam.videoWidth||720,vh=cam.videoHeight||1280,u=Math.min(vw,vh)*Math.max(cw/vw,ch/vh)*zoom,cx=cw/2,cy=ch/2;
+  const box=(b,c,w)=>{const x=cx+b.x0*u,y=cy+b.y0*u,X=cx+b.x1*u,Y=cy+b.y1*u,l=Math.min(26,(X-x)*.3);g.strokeStyle=c;g.lineWidth=w;g.beginPath();for(const[a,d,i,j]of[[x,y,1,1],[X,y,-1,1],[X,Y,-1,-1],[x,Y,1,-1]]){g.moveTo(a+l*i,d);g.lineTo(a,d);g.lineTo(a,d+l*j)}g.stroke()};
+  if(now()-wideT<240+fresh())for(const b of wide)box(b,'#fff0dc99',2);const a=sc?(under(0)?{b:under(0)}:null):aimed;if(a)box(a.b,sc?'#8dffdc':a.ally?'#8dffdc':'#fff04a',5);
+  if(beamT>0){const bx=cw*.78,by=ch*.82,w=13*beamT;for(const[c,k]of[['#8dffdc',1],['#ffffff',.45]]){g.fillStyle=c;g.beginPath();g.moveTo(bx-w*k,by);g.lineTo(cx-1.5,cy);g.lineTo(cx+1.5,cy);g.lineTo(bx+w*k,by+w*k);g.fill()}beamT=Math.max(0,beamT-dt*8)}
+  if(boomT>0){g.strokeStyle='#fff04a';g.lineWidth=26*boomT;g.beginPath();g.arc(cx,cy,(1-boomT)*Math.hypot(cx,cy),0,7);g.stroke();boomT=Math.max(0,boomT-dt*2.4)}
+  if(arcT>0){g.strokeStyle='#fff04a';g.lineWidth=6*arcT;for(const[x,y]of arcs){g.beginPath();g.moveTo(cx,cy);for(let i=1;i<6;i++)g.lineTo(cx+x*u*i/6+(Math.random()-.5)*26,cy+y*u*i/6+(Math.random()-.5)*26);g.lineTo(cx+x*u,cy+y*u);g.stroke()}arcT=Math.max(0,arcT-dt*4)}
+  if(me.ch>0&&G){g.strokeStyle='#8dffdc';g.lineWidth=7;g.beginPath();g.arc(cx,cy,36,-Math.PI/2,-Math.PI/2+me.ch/.9*Math.PI*2);g.stroke()}
+  if(me.shield>0&&G){g.strokeStyle='#8dffdc';g.lineWidth=18;g.strokeRect(9,9,cw-18,ch-18)}
+  const on=a&&!a.ally;for(const[c,w]of[['#2b0d20',6],[on?'#fff04a':'#ffffff',3]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(cx+i*8,cy+j*8);g.lineTo(cx+i*22,cy+j*22)}g.stroke()}
+  if(hitT>0){g.strokeStyle='#ffffff';g.globalAlpha=hitT;g.lineWidth=5;g.beginPath();for(const i of[1,-1])for(const j of[1,-1]){g.moveTo(cx+i*14,cy+j*14);g.lineTo(cx+i*28,cy+j*28)}g.stroke();g.globalAlpha=1;hitT=Math.max(0,hitT-dt*5)}
+  if(!G)return;const w=W[me.wi],T=Math.max(0,Math.min(G.left,G.dur||0));txt('sc',String(G.prac?score:inMatch().reduce((s,p)=>s+num(p.k[ID],0,999),0)));txt('sub',G.prac?'命中次數':(G.lives?'剩 '+Math.max(0,G.lives-me.deaths)+' 條命':'擊倒')+' '+Math.floor(T/60)+':'+String(Math.floor(T%60)).padStart(2,'0')+(online()?'':' 斷線中'));
+  txt('wn',w.n);txt('am',me.jam>0?'被干擾':me.rel>0?'換彈中':me.ammo[me.wi]+' / '+w.mag);const h=$('hpb').firstChild;h.style.width=me.hp+'%';h.style.background=me.hp<30?'#fff04a':'';hurtT=Math.max(0,hurtT-dt*2);$('hurt').style.opacity=hurtT;$('dead').hidden=me.alive;
+  $('tl').style.color=G.team?side(ID)==='B'?'#fff04a':'#8dffdc':'';txt('tgt',a?(a.p.n+(a.ally?'（隊友）':!a.p.a?'（已倒下）':a.p.sh?'（護盾中）':a.head?' 頭部':'')+(a.m?'  約 '+Math.round(a.m)+' 公尺':'')):'');
+  txt('b-shield',me.shield>0?'防護中':me.shCd>0?String(Math.ceil(me.shCd)):'護盾');txt('b-bomb',me.boCd>0?String(Math.ceil(me.boCd)):'震爆');if((sayT-=dt)<0)txt('say','');if((feedT-=dt)<0)txt('feed','')}
+let last=now();function frame(t){requestAnimationFrame(frame);const dt=clamp((t-last)/1000,0,1);last=t;step(dt);draw(dt)}
+/* keeps the match alive if frames stop */
+setInterval(()=>{if(now()-last>900){const dt=(now()-last)/1000;last=now();step(Math.min(dt,5))}},1000);
+
+/* ---------- input ---------- */
+const down=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();audio();f()});
+down('fire',()=>firing=press=true);down('fx',()=>{if(G)firing=press=true});for(const e of['pointerup','pointercancel'])addEventListener(e,()=>firing=false);addEventListener('blur',()=>firing=false);
+down('b-rel',reload);down('b-swap',swap);down('b-shield',shield);down('b-bomb',bomb);
+let quitT=0;down('b-quit',()=>{if(G?.prac||now()-quitT<2500)finish();else{quitT=now();say('再按一次離開這場')}});
+addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('touchmove',e=>{if(G)e.preventDefault()},{passive:false});
+let floor=false,tiltSeen=false;function tilt(e){if(e.beta===null)return;tiltSeen=true;const r=Math.PI/180,f=Math.cos(e.beta*r)*Math.cos(e.gamma*r)>.86;if(f&&!floor&&G&&me.alive)reload();floor=f}
+let lockS=null;async function wake(){try{lockS=await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(G)wake();audio();if(stream)openCam().then(()=>cam.play()).catch(()=>say('相機中斷了，請重新整理頁面'))});
+
+/* ---------- entry ---------- */
+const hm=t=>$('h-msg').textContent=t;
+if(/\bLine\/|FBAN|FBAV|Instagram/.test(navigator.userAgent))hm('這個內建瀏覽器可能不能開鏡頭。請改用 Safari 或 Chrome 開啟。');
+if(!isSecureContext)hm('鏡頭只能在 https 網址使用。請把整個資料夾放到支援 https 的網站空間再開啟。');
+async function prepare(){audio();store.set('nick',$('nick').value.trim().slice(0,8)||'隊員');
+  try{const p=window.DeviceOrientationEvent?.requestPermission?.();p?.catch?.(()=>{});addEventListener('deviceorientation',tilt)}catch{}
+  const bs=['b-join','b-new','b-prac','b-diag','b-back'].map($);bs.forEach(b=>b.disabled=true);
+  try{hm('請允許使用相機…');await openCam();if(!det){hm('載入辨識模型（約 14 MB，只有第一次要下載）…');await openDet()}hm('');return true}
+  catch(e){console.warn(e);hm(e.message==='https'?'鏡頭只能在 https 網址使用。':e.name==='NotAllowedError'?'相機沒有開啟權限。請到瀏覽器的網站設定允許相機，再重新整理。':!camOn?'找不到可以用的相機。':'辨識模型載入失敗，請檢查網路後再按一次。');return false}finally{bs.forEach(b=>b.disabled=false)}}
+async function go(code,h){if(await prepare())enterRoom(code,h)}
+function enterRoom(code,h){connect(code);host=h;location.hash=code;const q=qrcode(0,'M');q.addData(link());q.make();$('qr').innerHTML=q.createSvgTag({scalable:true,margin:0});show('lobby');drawLobby()}
+$('b-new').onclick=()=>go(rid(5),true);
+$('b-join').onclick=()=>{const c=$('code-in').value;/^[A-Z2-9]{5}$/.test(c)?go(c,false):hm('小隊碼是 5 個英文字母或數字。')};
+$('b-prac').onclick=async()=>{if(await prepare())begin({id:'prac',prac:1,left:1,dur:1,tm:{}})};
+$('code-in').oninput=e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z2-9]/g,'');
+$('nick').value=store.get('nick');{const h=location.hash.slice(1).toUpperCase();if(/^[A-Z2-9]{5}$/.test(h))$('code-in').value=h}
+if(old){$('b-back').hidden=false;$('b-back').textContent='回到小隊 '+old.room;$('b-back').onclick=comeBack}
+if(isSecureContext)openDet().catch(()=>{});/* start the download while they type a name */
+setInterval(drawLobby,1500);requestAnimationFrame(frame);loopDet();
+if(new URLSearchParams(location.search).has('debug'))window.__t={kind:()=>det?.kind,took:()=>took,setTook:v=>took=v,id:()=>ID,me,G:()=>G,aimed:()=>aimed,wide:()=>wide,near:()=>near,fps:()=>fps,peers,lead:leader,side,W,setKit:k=>{kit=k;slot=0},bomb,alike};
+</script></body></html>
