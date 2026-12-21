@@ -257,7 +257,7 @@ function drawGuns(){$('g-cur').textContent='目前：'+kit.map(i=>W[i].n).join('
   h.textContent=w.n;t.textContent=w.t;c.textContent='單發傷害 '+w.d+(w.burst?' ×3':'')+'，彈匣 '+w.mag;v.style.width=Math.min(100,w.d*(w.burst||1)/88*92+8)+'%';b.append(h,t,c,v);b.className=kit.includes(i)?'on':'';b.setAttribute('aria-pressed',kit.includes(i));b.onclick=()=>{if(!kit.includes(i)){kit=[...kit.slice(1),i];store.set('kit',JSON.stringify(kit));audio();w.snd();drawGuns()}};l.append(b);return l}))}
 for(const b of document.querySelectorAll('.b-guns'))b.onclick=()=>{gunsBack=$('home').hidden?'lobby':'home';drawGuns();show('guns')};
 $('g-ok').onclick=()=>{show(gunsBack);drawLobby()};
-const me={hp:100,alive:true,deaths:0,shield:0,shCd:0,boCd:0,inv:0,re:0,regen:0,wi:0,ammo:[],cool:0,rel:0,jam:0,jamCd:0,ch:0};
+const me={hp:100,alive:true,deaths:0,shield:0,shCd:0,boCd:0,inv:0,re:0,regen:0,wi:0,ammo:[],cool:0,rel:0,jam:0,jamCd:0,ch:0,res:[]};let crates=[],crT=4;
 let G=null,firing=false,press=false,burstN=0,burstT=0,aimed=null,score=0,hitT=0,hurtT=0,beamT=0,boomT=0,gk=0,gIn=0,gm=[0,0],pop=0,popV=0,popH=false;
 const active=()=>!!G||!!sc||!!dg;
 /* where a person probably is now: the picture is a little old, so carry the box on by how fast it was moving */
@@ -272,7 +272,7 @@ const dist=c=>{const b=c.cut||c.cutB?wide.find(w=>now()-wideT<600+fresh()&&w.x0<
 function judge(){scanTick();reaim()}
 function reaim(){if(!G)return;const b=under(W[me.wi].wide||0);if(!b){aimed=null;return}const p=G.prac?{n:'目標',a:true,prac:1}:who(b);aimed=p?{p,b,ally:!G.prac&&side(p.id)===side(ID),m:dist(b),head:!b.cut&&b.y0+(b.y1-b.y0)*.17>0}:null}
 function begin(m){G={...m,tm:{...m.tm},d:{},k:{},j:{},go:false};sc=null;slot=0;gIn=1;press=false;burstN=0;me.deaths=0;score=0;ending=null;revive();me.inv=0;me.wi=kit[0];me.shCd=me.boCd=me.jam=me.jamCd=0;zoom=W[me.wi].z;$('feed').textContent='';if(!G.prac)say(G.team?'你在 '+(side(ID)==='B'?'黃':'綠')+'隊，隊友：'+(inMatch().concat([...peers.values()]).filter((p,i,a)=>a.indexOf(p)===i&&side(p.id)===side(ID)).map(p=>p.n).slice(0,7).join('、')||'無'):'散開');wake();show('hud')}
-function revive(){me.hp=100;me.alive=true;me.inv=2.5;me.shield=me.rel=me.cool=me.jam=me.ch=0;burstN=0;zoom=W[me.wi].z;me.ammo=W.map(w=>w.mag)}
+function revive(){me.hp=100;me.alive=true;me.inv=2.5;me.shield=me.rel=me.cool=me.jam=me.ch=0;burstN=0;zoom=W[me.wi].z;me.ammo=W.map(w=>w.mag);me.res=W.map(w=>w.mag);crates=[];crT=4}
 function hurtMe(v,p){if(!G||!me.alive||me.inv>0||G.left>G.dur)return;if(me.shield>0){tone(2400,1900,.08,.15,'triangle');return}me.hp-=v;me.regen=6;hurtT=1;tone(200,70,.2,.3,'square');buzz(60);
   if(me.hp<=0){me.hp=0;me.alive=false;me.deaths++;me.re=6;G.k[p.id]=(G.k[p.id]||0)+1;tone(400,50,.8,.3);buzz([120,60,200]);feed('被 '+p.n+' 擊倒');firing=false;zoom=1;burstN=0}push()}
 function hit(p,v){pop=1;popV=Math.round(v);popH=!!(aimed&&aimed.head);tone(1200,1400,.06,.16,'triangle',.03);if(G.prac){score++;return}G.d[p.id]=Math.round((G.d[p.id]||0)+v);dirty=true}
@@ -285,7 +285,7 @@ function bang(w){me.ammo[me.wi]--;me.inv=0;beamT=1;gk=1;w.snd();buzz(12);reaim()
   if(w.leech)me.hp=Math.min(100,me.hp+v*w.leech);if(w.jam&&!G.prac)G.j[aimed.p.id]=(G.j[aimed.p.id]||0)+1;
   if(w.chain){arcs=[];arcT=1;const s=new Set([aimed.p.id]);for(const b of now()-wideT<400+fresh()?wide:near){if(b.x0<0&&b.x1>0&&b.y0<0&&b.y1>0)continue;const p=G.prac?{prac:1}:who(b);if(p&&foe(p)&&(G.prac||!s.has(p.id))){s.add(p.id);hit(p,w.d*w.chain);arcs.push([(b.x0+b.x1)/2,(b.y0+b.y1)/2])}}}}
 let arcs=[],arcT=0;
-function reload(){if(!G||me.rel>0||me.ammo[me.wi]>=W[me.wi].mag)return;me.rel=W[me.wi].rel;tone(300,500,.1,.12,'square');tone(500,800,.1,.12,'square',W[me.wi].rel-.12)}
+function reload(){if(!G||me.rel>0||me.ammo[me.wi]>=W[me.wi].mag)return;if(me.res[me.wi]<=0){say('沒有備彈了，去撿補給箱');return}me.rel=W[me.wi].rel;tone(300,500,.1,.12,'square');tone(500,800,.1,.12,'square',W[me.wi].rel-.12)}
 function swap(){if(!G)return;gIn=1;slot=(slot+1)%3;me.wi=kit[slot];me.rel=me.ch=0;burstN=0;me.cool=.3;zoom=W[me.wi].z;tone(500,800,.06,.1,'square')}
 function bomb(){if(!can()||me.boCd>0)return;me.boCd=20;boomT=1;hiss(.5,.5);tone(130,35,.5,.4,'sine');buzz(80);const s=new Set();for(const b of now()-wideT<400+fresh()?wide:near){const p=G.prac?{prac:1}:who(b);if(p&&foe(p)&&(G.prac||!s.has(p.id))){s.add(p.id);hit(p,40)}}}
 function shield(){if(!can()||me.shCd>0)return;me.shield=3;me.shCd=20;firing=false;tone(400,1200,.3,.2,'triangle');push()}
@@ -298,7 +298,7 @@ function finish(){if(!G)return;const g=G;if(!g.prac){lastMatch=g.id;if(leader()=
   G=null;firing=false;aimed=null;zoom=1;me.alive=true;if(g.prac)show(room?'lobby':'home');else{push();show('over');tone(660,220,.7,.2,'triangle')}}
 $('o-ok').onclick=()=>{show('lobby');drawLobby()};
 function step(dt){if(room&&(now()-sendAt>(G?700:1500)||dirty&&now()-sendAt>80+peers.size*11))push();for(const p of[...peers.values()])if(now()-p.at>25000){peers.delete(p.id);drawLobby()}
-  if(!G)return;for(const k of['cool','shCd','boCd','inv','jam','jamCd'])me[k]-=dt;if(me.shield>0&&(me.shield-=dt)<=0)push();if(me.rel>0&&(me.rel-=dt)<=0)me.ammo[me.wi]=W[me.wi].mag;
+  if(!G)return;for(const k of['cool','shCd','boCd','inv','jam','jamCd'])me[k]-=dt;if(me.shield>0&&(me.shield-=dt)<=0)push();if(me.rel>0&&(me.rel-=dt)<=0){const n=Math.min(W[me.wi].mag-me.ammo[me.wi],me.res[me.wi]);me.ammo[me.wi]+=n;me.res[me.wi]-=n}
   if(!G.prac){G.left-=dt;if(!G.go){const c=Math.ceil(G.left-G.dur);if(c<=0){G.go=true;say('開打');tone(500,1000,.5,.3,'square')}else if(c<6&&c!==G.c){G.c=c;say(String(c));tone(600,600,.1,.2,'square')}}
     if(G.go&&leader()===ID){if(G.lives&&G.dur-G.left>4){const s=new Set();if(me.deaths<G.lives)s.add(side(ID));for(const p of inMatch())if(p.x<G.lives)s.add(side(p.id));if(s.size<2)G.left=0}}
     if(G.team&&leader()===ID)for(const p of inMatch())if(!(p.id in G.tm)){const c=[0,0];Object.values(G.tm).forEach(t=>c[t]++);G.tm[p.id]=c[0]<=c[1]?0:1}
@@ -402,8 +402,15 @@ function draw(dt){const r=Math.min(devicePixelRatio||1,1.5);if(cw!==innerWidth||
   const on=a&&!a.ally;for(const[c,w]of[['#2b0d20',6],['#ffffff',3]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(cx+i*8,cy+j*8);g.lineTo(cx+i*22,cy+j*22)}g.stroke()}
   if(hitT>0){g.strokeStyle='#ffffff';g.globalAlpha=hitT;g.lineWidth=5;g.beginPath();for(const i of[1,-1])for(const j of[1,-1]){g.moveTo(cx+i*14,cy+j*14);g.lineTo(cx+i*28,cy+j*28)}g.stroke();g.globalAlpha=1;hitT=Math.max(0,hitT-dt*5)}
   if(pop>0){const s=(popH?'頭 ':'')+'-'+popV;g.globalAlpha=pop;g.font='900 24px system-ui,sans-serif';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#2b0d20';g.fillStyle=popH?'#fff04a':'#fff';const py=cy-30-(1-pop)*36;g.strokeText(s,cx+34,py);g.fillText(s,cx+34,py);g.globalAlpha=1;pop=Math.max(0,pop-dt*1.8)}
+  if(G&&me.alive&&(G.go||G.prac)){crT-=dt;if(crT<=0&&crates.length<2){crT=6+Math.random()*7;crates.push({x:.15+Math.random()*.7,y:.2+Math.random()*.38,t:10,id:Math.random()})}
+    for(const k of crates){k.t-=dt;const X=k.x*cw,Y=k.y*ch;k.on=Math.hypot(X-cx,Y-cy)<Math.max(46,cw*.07);k.h=k.on?(k.h||0)+dt:0;
+      g.save();g.globalAlpha=Math.min(1,k.t/1.5);g.translate(X,Y+Math.sin(now()/260+k.id*9)*4);g.fillStyle='#2b0d20';g.strokeStyle='#8dffdc';g.lineWidth=3;g.fillRect(-20,-16,40,32);g.strokeRect(-20,-16,40,32);g.fillStyle='#8dffdc';g.fillRect(-4,-16,8,32);g.fillRect(-20,-3,40,6);
+      g.font='900 13px system-ui,sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#2b0d20';g.fillStyle='#fff';g.strokeText('補給',0,-24);g.fillText('補給',0,-24);
+      g.strokeStyle='#ffffff77';g.lineWidth=3;g.beginPath();g.arc(0,0,31,-Math.PI/2,-Math.PI/2+Math.max(0,k.t/10)*Math.PI*2);g.stroke();
+      if(k.h>0){g.strokeStyle='#fff04a';g.lineWidth=5;g.beginPath();g.arc(0,0,37,-Math.PI/2,-Math.PI/2+k.h/.6*Math.PI*2);g.stroke()}g.restore()}
+    crates=crates.filter(k=>{if(k.h>=.6){const wi=Math.random()<.5?me.wi:kit[Math.floor(Math.random()*kit.length)],w=W[wi],n=Math.max(1,Math.round(w.mag*(.6+Math.random()*.9)));me.res[wi]=Math.min(w.mag*3,me.res[wi]+n);say('+'+n+' '+w.n+' 彈藥');tone(700,1400,.12,.16,'triangle');buzz(20);return false}return k.t>0})}
   if(!G)return;const w=W[me.wi],T=Math.max(0,Math.min(G.left,G.dur||0));txt('sc',String(G.prac?score:inMatch().reduce((s,p)=>s+num(p.k[ID],0,999),0)));txt('sub',G.prac?'命中次數':(G.lives?'剩 '+Math.max(0,G.lives-me.deaths)+' 條命':'擊倒')+' '+Math.floor(T/60)+':'+String(Math.floor(T%60)).padStart(2,'0')+(online()?'':' 斷線中'));
-  txt('wn',w.n);txt('am',me.jam>0?'被干擾':me.rel>0?'換彈中':me.ammo[me.wi]+' / '+w.mag);const h=$('hpb').firstChild;h.style.width=me.hp+'%';h.style.background=me.hp<30?'#fff04a':'';hurtT=Math.max(0,hurtT-dt*2);$('hurt').style.opacity=hurtT*.55;$('dead').hidden=me.alive;
+  txt('wn',w.n);txt('am',me.jam>0?'被干擾':me.rel>0?'換彈中':me.ammo[me.wi]+' / '+me.res[me.wi]);const h=$('hpb').firstChild;h.style.width=me.hp+'%';h.style.background=me.hp<30?'#fff04a':'';hurtT=Math.max(0,hurtT-dt*2);$('hurt').style.opacity=hurtT*.55;$('dead').hidden=me.alive;
   $('tl').style.color=G.team?side(ID)==='B'?'#fff04a':'#8dffdc':'';txt('tgt',a?(a.p.n+(a.ally?'（隊友）':!a.p.a?'（已倒下）':a.p.sh?'（護盾中）':a.head?' 頭部':'')+(a.m?'  約 '+Math.round(a.m)+' 公尺':'')):'');
   txt('b-shield',me.shield>0?'防護中':me.shCd>0?String(Math.ceil(me.shCd)):'護盾');txt('b-bomb',me.boCd>0?String(Math.ceil(me.boCd)):'震爆');if((sayT-=dt)<0)txt('say','');if((feedT-=dt)<0)txt('feed','')}
 let last=now();function frame(t){requestAnimationFrame(frame);const dt=clamp((t-last)/1000,0,1);last=t;step(dt);draw(dt)}
@@ -439,5 +446,5 @@ $('nick').value=store.get('nick');{const h=location.hash.slice(1).toUpperCase();
 if(old){$('b-back').hidden=false;$('b-back').textContent='回到小隊 '+old.room;$('b-back').onclick=comeBack}
 if(isSecureContext)openDet().catch(()=>{});/* start the download while they type a name */
 setInterval(drawLobby,1500);requestAnimationFrame(frame);loopDet();
-if(new URLSearchParams(location.search).has('debug'))window.__t={kind:()=>det?.kind,took:()=>took,setTook:v=>took=v,id:()=>ID,me,G:()=>G,aimed:()=>aimed,wide:()=>wide,near:()=>near,fps:()=>fps,peers,lead:leader,side,W,setKit:k=>{kit=k;slot=0},bomb,alike};
+if(new URLSearchParams(location.search).has('debug'))window.__t={crates:()=>crates,kind:()=>det?.kind,took:()=>took,setTook:v=>took=v,id:()=>ID,me,G:()=>G,aimed:()=>aimed,wide:()=>wide,near:()=>near,fps:()=>fps,peers,lead:leader,side,W,setKit:k=>{kit=k;slot=0},bomb,alike};
 </script></body></html>
