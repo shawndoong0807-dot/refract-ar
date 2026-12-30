@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="折光戰場">
 <title>折光戰場 AR</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
 <style>
@@ -32,6 +32,7 @@ li button{min-height:40px;background:var(--coral);color:var(--plum)}li button.ok
 #home svg{width:100%;height:auto;display:block}
 .how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px;line-height:1.3}.how div{background:var(--plum);color:var(--cream);border-radius:8px;padding:10px;display:grid;gap:6px;align-content:start}.how b{width:24px;height:24px;border-radius:50%;background:var(--mint);color:var(--plum);display:grid;place-items:center;font-size:14px}
 .rk{flex:none;width:28px;height:28px;border-radius:50%;background:var(--plum);color:var(--cream);display:grid;place-items:center;font-size:14px}.rk+span{flex:1}li:first-child .rk{background:var(--yel);color:var(--plum)}.cap{font-size:14px;margin-bottom:-8px}#l-tip{font-weight:700;color:var(--mint)}#lobby .main{min-height:60px;font-size:20px;position:sticky;bottom:0;z-index:1}#lobby .main:disabled{opacity:1;background:#5d7f79}@media(max-height:760px){#home>.in>div:first-child p{display:none}#home h1{font-size:36px}#home svg{height:92px}#home>.in{gap:10px}.how{line-height:1.25}}#code{font-size:min(56px,12.6vw);letter-spacing:.06em}#glist img{width:100%;height:64px;object-fit:contain;background:linear-gradient(#fff0dc,#e3c9ae);border-radius:4px;margin-bottom:4px}
+#hud #b-fs{width:48px;height:48px;top:calc(10px + var(--st));right:calc(74px + env(safe-area-inset-right,0px));display:grid;place-items:center}#f-how{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:f}#f-how li{counter-increment:f;display:flex;gap:12px;align-items:center;background:var(--plum2);border-radius:8px;padding:14px}#f-how li::before{content:counter(f);flex:none;width:32px;height:32px;border-radius:50%;background:var(--mint);color:var(--plum);display:grid;place-items:center;font-weight:900}
 .fine{font-size:12.5px;line-height:1.45}#b-prac{min-height:58px;font-size:19px;box-shadow:0 4px 0 #2b0d2066}
 #glist button{position:relative}#glist .bd{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:var(--plum);color:var(--mint);display:grid;place-items:center;font-size:14px;font-weight:900}
 #glist .st{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:6px;font-size:12px;opacity:.95}#glist .tk{display:block;height:6px;border-radius:3px;background:#ffffff26}#glist .on .tk{background:#2b0d2033}#glist .tk u{display:block;height:100%;border-radius:3px;background:currentColor;text-decoration:none}
@@ -46,7 +47,7 @@ li button{min-height:40px;background:var(--coral);color:var(--plum)}li button.ok
     <g fill="#2b0d20"><circle cx="60" cy="82" r="20"/><path d="M36 108h48l10 34 26-6 4 16-42 12-8-16v70H58v-36h-6v36H32z"/><rect x="112" y="120" width="20" height="44" rx="4" transform="rotate(-12 122 142)"/></g>
     <g fill="#2430d8"><circle cx="392" cy="62" r="18"/><path d="M370 86h44l20 40-14 8-12-18 4 98h-16l-6-48-8 48h-16l4-98-14 22-14-8z"/></g>
     <g stroke="#fff04a" stroke-width="6" fill="none"><path d="M346 62V34h28M410 34h28v28M438 196v28h-28M374 224h-28v-28"/></g></svg>
-  <div class="how"><div><b>1</b>掃描對方的衣服顏色</div><div><b>2</b>準心對準、按開火</div><div><b>3</b>子彈有限，撿補給箱</div></div><button class="main" id="b-prac">先試射練習（一個人也能玩）</button><p class="msg" id="h-msg" role="status"></p><button class="main" id="b-back" hidden></button>
+  <div class="how"><div><b>1</b>掃描對方的衣服顏色</div><div><b>2</b>準心對準、按開火</div><div><b>3</b>子彈有限，撿補給箱</div></div><button class="main" id="b-prac">先試射練習（一個人也能玩）</button><button id="b-full">全螢幕玩（不被網址列擋到）</button><p class="msg" id="h-msg" role="status"></p><button class="main" id="b-back" hidden></button>
   <label>暱稱<input id="nick" maxlength="8" autocomplete="off"></label>
   <label>小隊碼（加入別人的小隊才要填）<input id="code-in" maxlength="5" autocomplete="off" autocapitalize="characters"></label>
   <div class="row"><button id="b-new">開新小隊</button><button id="b-join">加入小隊</button></div>
@@ -88,7 +89,7 @@ li button{min-height:40px;background:var(--coral);color:var(--plum)}li button.ok
 <section id="scan" hidden><div class="in"><h2 id="sc-t"></h2><p id="sc-p">站在 2–4 公尺外，讓對方從頭到膝蓋都在畫面裡，準心對著上衣，按住按鈕約 2 秒。</p><div id="bar"><div></div></div><button class="main" id="sc-go">按住掃描</button><button id="sc-x">取消</button></div></section>
 <div id="hud" hidden><div id="dead" hidden></div><div id="hurt"></div>
   <div class="chip" id="tl"><b id="sc">0</b><div id="sub"></div></div><div class="chip" id="feed"></div><div id="say" role="status"></div><div class="chip" id="tgt"></div>
-  <button id="b-quit" aria-label="離開"><svg width="18" height="18" stroke="currentColor" stroke-width="3"><path d="M3 3l12 12M15 3L3 15"/></svg></button>
+  <button id="b-fs" aria-label="全螢幕" hidden><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="3"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button><button id="b-quit" aria-label="離開"><svg width="18" height="18" stroke="currentColor" stroke-width="3"><path d="M3 3l12 12M15 3L3 15"/></svg></button>
   <button class="ab" id="b-bomb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg><span id="t-bomb">震爆</span></button><button class="ab" id="b-shield"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg><span id="t-shield">護盾</span></button><button class="ab" id="b-rel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></svg><span>換彈</span></button><button class="ab" id="b-swap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg><span>換槍</span></button><button id="fire">開火</button>
   <div class="chip" id="bot"><p><span id="wn"></span><span><b id="am"></b><span id="rs"></span></span></p><div id="hpr"><div id="hpb"><div></div></div><b id="hpt">100</b></div></div></div>
 <style>
@@ -96,6 +97,7 @@ li button{min-height:40px;background:var(--coral);color:var(--plum)}li button.ok
 #glist li{padding:0;background:none;align-items:stretch}#glist b{font-size:17px;font-weight:900}#glist .on{background:var(--mint);color:var(--plum)}#glist i{display:block;height:5px;border-radius:2px;background:currentColor;margin-top:3px}
 #g-ok{position:sticky;bottom:0}.A{color:var(--mint)}.B{color:var(--yel)}.me .A,.me .B{color:inherit}li .side{font-weight:900;margin-left:6px}li div{display:flex;gap:6px;align-items:center;flex:none}
 </style>
+<section class="page" id="fsp" style="z-index:9" hidden><div class="in"><div><h2>iPhone 全螢幕</h2><p id="f-why">iPhone 不讓網頁自己變全螢幕，加到主畫面就可以，只要做一次。</p></div><ol id="f-how"><li>按瀏覽器的分享按鈕（方框加向上箭頭）</li><li>往下滑，選「加入主畫面」。如果有「以網頁 App 開啟」，要打開</li><li>按「加入」，回到主畫面，點「折光戰場」圖示</li></ol><p class="fine">從圖示打開後，暱稱要重填，相機也會再問一次。朋友傳的邀請連結會開在瀏覽器裡，請改用小隊碼加入。</p><button class="main" id="f-ok">知道了</button></div></section>
 <section class="page" id="guns" hidden><div class="in" style="max-width:760px"><div><h2>選 3 把槍帶上場</h2><p id="g-cur"></p></div><ul id="glist"></ul><button class="main" id="g-ok">完成</button></div></section>
 <section class="page" id="diag" style="background:#2b0d2080" hidden><div class="in"><h2 style="text-shadow:0 1px 4px #2b0d20">手機檢查</h2><p style="font-weight:700;text-shadow:0 1px 4px #2b0d20">把鏡頭對著一個人，等幾秒看結果。</p><ul id="d-list"></ul><button class="main" id="d-ok">完成</button><button id="d-copy">複製結果</button></div></section>
 <section class="page" id="over" hidden><div class="in"><h2 id="o-t"></h2><p id="o-s"></p><ol id="board"></ol><button class="main" id="o-ok">回小隊大廳</button></div></section>
@@ -401,6 +403,14 @@ async function prepare(){audio();store.set('nick',$('nick').value.trim().slice(0
 async function go(code,h){if(await prepare())enterRoom(code,h)}
 function enterRoom(code,h){connect(code);host=h;location.hash=code;const q=qrcode(0,'M');q.addData(link());q.make();$('qr').innerHTML=q.createSvgTag({scalable:true,margin:0});show('lobby');drawLobby()}
 const cin=()=>{const f=$('code-in').value.length>0;$('b-join').classList.toggle('main',f);$('b-new').classList.toggle('main',!f)};$('code-in').addEventListener('input',cin);cin();
+/* full screen: a real API on Android, iPad and computers; on iPhone only a home-screen icon hides the browser bars */
+const de=document.documentElement,fsR=de.requestFullscreen||de.webkitRequestFullscreen,alone=navigator.standalone===true||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches,fsOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement),
+  full=async()=>{if(!fsR||alone||fsOn())return;try{await fsR.call(de,{navigationUI:'hide'})}catch(e){console.warn('fullscreen',e)}},fsUI=()=>{$('b-full').hidden=alone||fsOn();$('b-fs').hidden=!fsR||alone||fsOn()};
+for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,fsUI);fsUI();
+$('b-full').onclick=()=>{if(fsR)full();else $('fsp').hidden=false};$('b-fs').onclick=full;$('f-ok').onclick=()=>$('fsp').hidden=true;
+if(!/Apple/.test(navigator.vendor))for(const b of['b-prac','b-new','b-join','b-start'])$(b).addEventListener('click',full,true);
+if(!fsR&&!/iPhone|iPod/.test(navigator.userAgent))$('f-why').textContent='這個瀏覽器不能直接變全螢幕，加到主畫面就可以，只要做一次。';
+{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#ff5a3c';x.fillRect(0,0,180,180);x.strokeStyle='#2b0d20';x.lineWidth=13;x.beginPath();x.arc(90,90,48,0,7);x.moveTo(90,20);x.lineTo(90,66);x.moveTo(90,114);x.lineTo(90,160);x.moveTo(20,90);x.lineTo(66,90);x.moveTo(114,90);x.lineTo(160,90);x.stroke();x.fillStyle='#8dffdc';x.beginPath();x.arc(90,90,11,0,7);x.fill();const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL();document.head.append(l)}
 $('b-new').onclick=()=>go(rid(5),true);
 $('b-join').onclick=()=>{const c=$('code-in').value;/^[A-Z2-9]{5}$/.test(c)?go(c,false):hm('小隊碼是 5 個英文字母或數字。')};
 $('b-prac').onclick=async()=>{if(await prepare())begin({id:'prac',prac:1,left:1,dur:1,tm:{}})};
